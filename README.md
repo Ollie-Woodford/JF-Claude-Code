@@ -77,8 +77,8 @@ HORMUZ_BOX = [[24.0, 54.0], [27.5, 58.0]]  # Strait of Hormuz + approaches
 
 Scrapes on-topic Strait-of-Hormuz posts from the X API v2, has Claude
 **synthesize them into an intelligence brief** (cross-checked against the live
-AIS ship data), and emails that brief to `contactolliewoodford@gmail.com` every
-30 minutes. It does not forward raw posts — it aggregates, separates
+AIS ship data), and emails that brief to the configured `recipient` (in
+`x_smtp.key`) every 30 minutes. It does not forward raw posts — it aggregates, separates
 corroborated developments from single-source spin, and reconciles the competing
 narratives (Iran under-reporting, US over-reporting) against real vessel
 movement.

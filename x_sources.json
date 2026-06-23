@@ -1,0 +1,46 @@
+{
+  "_comment": "Seed accounts and keywords for the Strait of Hormuz X scraper. Seeds are TRUSTED sources: they skip the bot filter and get a relevance boost, but their posts still have to be on-topic to be included. This is a STARTING list, not an exhaustive one — new non-bot accounts that keep surfacing on-topic are logged for promotion. 'leaning' is a neutral source-bias tag so the digest can show you the spin balance; it is NOT a judgement of accuracy. Set 'verify': true on any handle you want me to double-check.",
+
+  "_cost_profile": "Rock-bottom (Bundle C): one search per run, NO per-post author reads, so the only billable resource is Posts:Read ($0.005 each). 'max_results' is the main cost dial — posts pulled per run. There is no follower-based bot filter in this profile (it needs author reads); ranking is by recency (newest first) + free post-local signals (keywords, AIS ship names, engagement velocity).",
+  "max_results": 25,
+
+  "_analyst_model": "Model the scheduled Claude routine uses to write the brief, billed to the Max subscription (NOT the API). Set the routine to run on this model.",
+  "analyst_model": "claude-opus-4-8",
+
+  "seed_accounts": [
+    { "handle": "gregorydbrew",   "name": "Gregory Brew",   "leaning": "analyst-ais",       "note": "AIS / tanker tracking — pairs with the AIS feed" },
+    { "handle": "EyalOfer",       "name": "Eyal Ofer",       "leaning": "israel-sentiment",  "note": "gauge of Israeli anger", "verify": true },
+    { "handle": "Jerusalem_Post", "name": "Jerusalem Post",  "leaning": "israel-aligned",    "note": "Israeli outlet" },
+    { "handle": "JasonMBrodsky",  "name": "Jason Brodsky",   "leaning": "israel-aligned",    "note": "Iran analyst (UANI)" },
+    { "handle": "FT",             "name": "Financial Times", "leaning": "western-msm",        "note": "" },
+    { "handle": "Raylan_Givens",  "name": "Raylan Givens",   "leaning": "osint",             "note": "OSINT account", "verify": true },
+    { "handle": "nytimes",        "name": "New York Times",  "leaning": "western-msm",        "note": "" },
+    { "handle": "sentdefender",   "name": "OSINTdefender",   "leaning": "osint",             "note": "military OSINT" },
+    { "handle": "M_McDonough",    "name": "Michael McDonough","leaning": "analyst-markets",   "note": "Bloomberg chief economist — oil flows / economic data", "verify": true }
+  ],
+
+  "keywords": [
+    "Strait of Hormuz",
+    "Hormuz",
+    "تنگه هرمز",
+    "مضيق هرمز",
+    "Bandar Abbas",
+    "Gulf of Oman",
+    "IRGC Navy",
+    "Iranian navy",
+    "close the strait",
+    "strait closure",
+    "naval mine",
+    "oil tanker"
+  ],
+
+  "strong_keywords": [
+    "Strait of Hormuz",
+    "تنگه هرمز",
+    "close the strait",
+    "strait closure",
+    "IRGC Navy",
+    "naval mine",
+    "Bandar Abbas"
+  ]
+}

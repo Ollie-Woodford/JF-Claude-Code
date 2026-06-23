@@ -70,3 +70,102 @@ HORMUZ_BOX = [[24.0, 54.0], [27.5, 58.0]]  # Strait of Hormuz + approaches
 - aisstream.io is a free, volunteer-run service; outages happen with no SLA.
   For guaranteed uptime, a paid REST provider (e.g. Datalastic, MarineTraffic)
   is the fallback.
+
+---
+
+# X (Twitter) scraper — Hormuz live updates
+
+Scrapes on-topic Strait-of-Hormuz posts from the X API v2, has Claude
+**synthesize them into an intelligence brief** (cross-checked against the live
+AIS ship data), and emails that brief to `contactolliewoodford@gmail.com` every
+30 minutes. It does not forward raw posts — it aggregates, separates
+corroborated developments from single-source spin, and reconciles the competing
+narratives (Iran under-reporting, US over-reporting) against real vessel
+movement.
+
+| File | Purpose |
+|------|---------|
+| `x_collector.py` | Collect step: one X search, scores, writes the feed + `x_pending.json`. Exit 0 = new posts, 10 = none. |
+| `x_brief_instructions.md` | The analyst spec the scheduled Claude routine follows to write `x_brief.md`. |
+| `x_emailer.py` | `--send-brief x_brief.md` emails the brief (pulling sources from `x_pending.json`); `--test` sends a test mail. |
+| `x_sources.json` | Seed accounts (tagged by leaning), keyword set, `max_results`, `analyst_model`. |
+| `x_botfilter.py` | Follower/cadence bot test — **dormant** in the current cost profile (needs author reads); kept for if you re-enable them. |
+
+## The analyst brief (runs on the Max subscription, not the API)
+
+A **scheduled Claude routine** (`hormuz-x-brief`, every 30 min, Opus 4.8 on the
+Max plan — no Anthropic API key, no API token cost) drives each cycle:
+
+1. `python3 x_collector.py` → new posts + live AIS summary into `x_pending.json`.
+2. If there are new posts, Claude reads `x_pending.json`, follows
+   `x_brief_instructions.md`, and writes `x_brief.md` — sections SITUATION /
+   ASSESSED LIKELY TRUE (with confidence) / CONTESTED — NARRATIVE GAP /
+   UNVERIFIED — LIKELY SPIN / WATCH.
+3. `python3 x_emailer.py --send-brief x_brief.md` emails it (with a clickable
+   source list appended).
+
+Manage the routine in the app's **Scheduled** sidebar. It runs only while the
+desktop app is open; if the app was closed when a run was due, it fires on next
+launch.
+
+## Cost profile — "rock-bottom"
+
+To stay cheap on X's per-resource billing, the collector runs **one** search per
+cycle and does **no per-post author reads**, so the only billable resource is
+**Posts: Read ($0.005 each)**. `max_results` (in `x_sources.json`) is the main
+cost dial. Seed handles are resolved to IDs **once** (~$0.08, cached forever) so
+seed posts are still tagged and boosted at no recurring cost. Rough worst-case:
+`max_results=25` × 48 runs/day ≈ **$6/day**.
+
+## Ranking — recency first
+
+Posts are ordered **newest-first** — cutting-edge intel at the top. Importance
+is scored from free, post-local signals only: strong-keyword matches, AIS
+ship-name cross-references (against `ais_hormuz_latest.csv`), a seed-source
+boost, and an **engagement velocity** bonus = `(likes+RTs+replies) ÷ minutes
+since posted`. Velocity is a fast-rise *bonus*, never a penalty, so a fresh
+post with no likes yet is never demoted for being new.
+
+There is **no follower-based bot filter** in this profile (follower counts need
+paid author reads). To re-enable it, add author reads back to the search and
+call `x_botfilter` — see its docstring.
+
+## Secrets (git-ignored — never commit)
+
+- `x_api.key` — X API v2 Bearer token. **Stored verbatim**; X tokens contain
+  literal `%2B`/`%3D`, so the token is NOT URL-decoded.
+- `x_smtp.key` — `{"address": "...", "app_password": "..."}` Gmail App Password.
+
+## The bot filter (dormant — `x_botfilter.py`)
+
+The original spec: ignore an account **only if both** hold — neither alone is
+enough — `followers_count < 100` **and** `> 5 posts/day`. Implementing this
+needs each post's author followers, i.e. paid author reads, so it is **off** in
+the rock-bottom profile. The module is kept intact for when author reads are
+re-enabled; `is_bot()` supports a `lifetime` (free, `tweet_count/age`) or
+`recent` (trailing-7-day) cadence measure. Seed accounts always skip it.
+
+## The routine (scheduled Claude task)
+
+A scheduled task `hormuz-x-brief` (cron `7,37 * * * *` → every 30 min) runs the
+collect → brief → email cycle as a Claude session on the **Max subscription**.
+Manage it from the app's **Scheduled** sidebar (pause / run-now / edit), or via
+the task file at `~/.claude/scheduled-tasks/hormuz-x-brief/SKILL.md`. There is
+no launchd job and no Anthropic API key — the brief is written by Claude itself.
+
+To run a cycle manually:
+
+```bash
+python3 x_collector.py            # collect → x_pending.json (exit 10 if nothing new)
+#   ...have Claude write x_brief.md per x_brief_instructions.md...
+python3 x_emailer.py --send-brief x_brief.md
+tail -f x_scraper.log             # collector log
+```
+
+## Cost note — the X API is credit-metered
+
+`/tweets/search/recent` consumes X account credits ($0.005/post). If
+`x_scraper.log` shows `402 CreditsDepleted`, the X plan is out of credits — the
+collector writes nothing and exits 10, so the routine simply skips that cycle
+until the credits are topped up. (The brief itself is free — it runs on your Max
+plan, not the API.)

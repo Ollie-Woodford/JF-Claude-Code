@@ -1,12 +1,26 @@
 # Secrets — never commit your aisstream.io API key
 aisstream.key
 
+# Secrets — X (Twitter) scraper: bearer token + Gmail app password
+x_api.key
+x_smtp.key
+
 # Runtime data & logs produced by the collector/monitor
 ais_hormuz_feed.jsonl
 ais_hormuz_latest.csv
 ais_collector.out
 ais_monitor.log
 ais_RECOVERED.flag
+
+# Runtime data & logs produced by the X scraper
+x_hormuz_feed.jsonl
+x_user_cache.json
+x_state.json
+x_digest_latest.html
+x_scraper.log
+x_launchd.out
+x_pending.json
+x_brief.md
 
 # OS / editor
 .DS_Store

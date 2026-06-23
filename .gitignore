@@ -1,0 +1,16 @@
+# Secrets — never commit your aisstream.io API key
+aisstream.key
+
+# Runtime data & logs produced by the collector/monitor
+ais_hormuz_feed.jsonl
+ais_hormuz_latest.csv
+ais_collector.out
+ais_monitor.log
+ais_RECOVERED.flag
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+__pycache__/
+*.pyc

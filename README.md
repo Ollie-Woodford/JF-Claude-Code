@@ -134,7 +134,25 @@ call `x_botfilter` — see its docstring.
 
 - `x_api.key` — X API v2 Bearer token. **Stored verbatim**; X tokens contain
   literal `%2B`/`%3D`, so the token is NOT URL-decoded.
-- `x_smtp.key` — `{"address": "...", "app_password": "..."}` Gmail App Password.
+- `x_smtp.key` — `{"address": "...", "app_password": "...", "recipient": "..."}`.
+  `address`/`app_password` are the Gmail sending account; `recipient` is who the
+  brief goes to (defaults to `address` — send-to-self — if omitted). **All
+  account-specific values live here**, not in the committed code.
+
+## Porting to another account / machine
+
+The committed code is generic. Everything account-specific is intentionally
+**not** in git, so a clone won't run until you recreate it on the new side:
+
+1. `git clone` the repo into the new working directory.
+2. Create `x_api.key` with the **new** X API bearer token.
+3. Create `x_smtp.key` with the new Gmail `address` + `app_password` and the new
+   `recipient` email. `chmod 600` both key files.
+4. Recreate the scheduled task on the new Claude account (it is **not** in the
+   repo — it lives in `~/.claude/scheduled-tasks/`): use the `/schedule` skill,
+   pointing it at the new clone's absolute path.
+5. (If fully migrating) disable the old account's scheduled task and **revoke
+   the old X token and old Gmail app password** so they aren't left live.
 
 ## The bot filter (dormant — `x_botfilter.py`)
 

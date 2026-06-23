@@ -33,9 +33,16 @@ SMTP_KEY = HERE / "x_smtp.key"
 PENDING_PATH = HERE / "x_pending.json"
 DIGEST_PATH = HERE / "x_digest_latest.html"
 
-RECIPIENT = "contactolliewoodford@gmail.com"
 SMTP_HOST = "smtp.gmail.com"
 SMTP_PORT = 465
+
+
+def recipient():
+    """Who the brief is emailed to. Account-specific, so it lives in the
+    gitignored x_smtp.key (`recipient` field). Falls back to the sending
+    address (send-to-self) so a fresh setup works without extra config."""
+    data = json.loads(SMTP_KEY.read_text())
+    return data.get("recipient", data["address"])
 
 # Human labels for the neutral leaning tags used in x_sources.json.
 LEANING_LABEL = {
@@ -148,14 +155,15 @@ def send_digest(posts, ts_label):
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"] = address
-    msg["To"] = RECIPIENT
+    rcpt = recipient()
+    msg["To"] = rcpt
     msg.attach(MIMEText(render_text(posts, ts_label), "plain", "utf-8"))
     msg.attach(MIMEText(html, "html", "utf-8"))
 
     ctx = ssl.create_default_context()
     with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ctx, timeout=30) as s:
         s.login(address, app_password)
-        s.sendmail(address, [RECIPIENT], msg.as_string())
+        s.sendmail(address, [rcpt], msg.as_string())
     return True
 
 
@@ -207,7 +215,8 @@ def send_brief(brief_text, posts, ts_label):
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"] = address
-    msg["To"] = RECIPIENT
+    rcpt = recipient()
+    msg["To"] = rcpt
     text_body = brief_text + "\n\nSources:\n" + "\n".join(
         "@{} [{}] {}".format(p.get("author_handle", "?"), p.get("leaning", ""), p.get("url", ""))
         for p in posts)
@@ -217,7 +226,7 @@ def send_brief(brief_text, posts, ts_label):
     ctx = ssl.create_default_context()
     with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ctx, timeout=30) as s:
         s.login(address, app_password)
-        s.sendmail(address, [RECIPIENT], msg.as_string())
+        s.sendmail(address, [rcpt], msg.as_string())
     return True
 
 
@@ -226,11 +235,12 @@ def _send_raw(subject, body_text):
     msg = MIMEText(body_text, "plain", "utf-8")
     msg["Subject"] = subject
     msg["From"] = address
-    msg["To"] = RECIPIENT
+    rcpt = recipient()
+    msg["To"] = rcpt
     ctx = ssl.create_default_context()
     with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, context=ctx, timeout=30) as s:
         s.login(address, app_password)
-        s.sendmail(address, [RECIPIENT], msg.as_string())
+        s.sendmail(address, [rcpt], msg.as_string())
 
 
 def send_brief_file(brief_path):
@@ -242,7 +252,7 @@ def send_brief_file(brief_path):
     pending = json.loads(PENDING_PATH.read_text())
     brief = Path(brief_path).read_text().strip()
     sent = send_brief(brief, pending.get("posts", []), pending.get("ts_label", ""))
-    print("brief emailed to {}".format(RECIPIENT) if sent else "nothing to send")
+    print("brief emailed to {}".format(recipient()) if sent else "nothing to send")
     return sent
 
 
@@ -251,7 +261,7 @@ if __name__ == "__main__":
         _send_raw("Hormuz X scraper — test email",
                   "If you're reading this, Gmail SMTP sending works. "
                   "Live Hormuz briefs will arrive here when there are new posts.")
-        print("Test email sent to", RECIPIENT)
+        print("Test email sent to", recipient())
     elif "--send-brief" in sys.argv:
         send_brief_file(sys.argv[sys.argv.index("--send-brief") + 1])
     else:
